@@ -8,14 +8,29 @@
 @prefix vann: <http://purl.org/vocab/vann/> .
 
 <https://w3id.org/example/good> rdf:type owl:Ontology ;
+    # --- Mandatory Metadata (Findable) ---
     dcterms:title "The Good Demo Ontology"@en ;
     dcterms:description "An ontology designed to demonstrate high FAIR scores by including licenses, metadata, and proper annotations."@en ;
     dcterms:license <http://creativecommons.org/licenses/by/4.0/> ;
+    
+    # --- Provenance & Attribution (Reusable) ---
     dcterms:creator "Jane Doe" ;
+    dcterms:publisher "Open Science Institute" ;
+    dcterms:created "2023-10-01"^^xsd:date ;
+    dcterms:issued "2023-10-01"^^xsd:date ;
+    dcterms:bibliographicCitation "Doe, J. (2023). The Good Demo Ontology." ;
+    
+    # --- Versioning (Findable) ---
     owl:versionInfo "1.0.0" ;
+    # FOOPS requires a formal Version IRI different from the main IRI
+    owl:versionIRI <https://w3id.org/example/good/1.0.0> ;
+    
+    # --- Identifiers (Findable) ---
     vann:preferredNamespacePrefix "good" ;
     vann:preferredNamespaceUri "https://w3id.org/example/good/" .
 
+# --- Classes with Metadata (Interoperable/Reusable) ---
 :HighQualityClass rdf:type owl:Class ;
     rdfs:label "High Quality Class"@en ;
-    rdfs:comment "A class that is well documented and labeled. "@en .
+    rdfs:comment "A class that is well documented and labeled."@en ;
+    rdfs:isDefinedBy <https://w3id.org/example/good> .
