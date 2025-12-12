@@ -63,7 +63,7 @@ jobs:
             # --- CORRECTED COMMAND ---
             # using -ontFile for local files
             # -out forces the output to a known file 'result.json'
-            java -jar target/fair_ontologies-*.jar -ontFile "$file" -out result.json
+            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out result.json
             
             # Parse Score (Defaulting to 0 if parsing fails)
             # We look for 'total_score' or 'overallScore' or 'score'
