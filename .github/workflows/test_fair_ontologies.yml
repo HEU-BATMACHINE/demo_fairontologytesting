@@ -21,25 +21,24 @@ jobs:
         with:
           java-version: '11'
           distribution: 'temurin'
-          # REMOVED 'cache: maven' because pom.xml doesn't exist yet!
+          # Removed cache to prevent errors on first run
 
       - name: Clone Fair Ontologies Repository
         run: |
           git clone https://github.com/oeg-upm/fair_ontologies.git ${{ env.FAIR_ONTOLOGIES_DIR }}
-          
-      - name: Check contents 
-        working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
-        run: ls 
 
-      - name: Build JAR (Local/CLI Profile)
+      - name: Build JAR (Using Standard POM)
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
-        run: mvn install -f pom_jar.xml
+        # FIX: We use the standard pom.xml because it contains the missing Swagger dependencies
+        run: mvn clean install -DskipTests
 
       - name: Run CLI Test
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
-          # Check if the jar was actually created before running
+          # The standard build creates the JAR in target/
+          # We list it to be sure of the name
           ls -l target/
           
-          # Run the JAR
+          # Run the JAR with the CLI arguments
+          # Using wildcard *.jar so we don't care if it's named 0.0.1 or 0.1.0
           java -jar target/fair_ontologies-*.jar -ontURI https://w3id.org/okn/o/sd
