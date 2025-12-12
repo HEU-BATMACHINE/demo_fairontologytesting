@@ -29,7 +29,7 @@ jobs:
 
       - name: Build JAR (Local/CLI Profile)
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
-        run: mvn clean install -f pom_jar.xml -DskipTests
+        run: mvn install -f pom_jar.xml
 
       - name: Run CLI Test
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
