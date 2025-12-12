@@ -30,7 +30,12 @@ jobs:
       - name: Build JAR (Using Standard POM)
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         # FIX: We use the standard pom.xml because it contains the missing Swagger dependencies
-        run: mvn clean install -DskipTests
+        run: mvn install
+
+      - name: Build JAR (Using pom_jar)
+        working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
+        # FIX: We use the standard pom.xml because it contains the missing Swagger dependencies
+        run: mvn install -f pom_jar.xml
 
       - name: Run CLI Test
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
@@ -38,7 +43,4 @@ jobs:
           # The standard build creates the JAR in target/
           # We list it to be sure of the name
           ls -l target/
-          
-          # Run the JAR with the CLI arguments
-          # Using wildcard *.jar so we don't care if it's named 0.0.1 or 0.1.0
-          java -jar target/fair_ontologies-*.jar -ontURI https://w3id.org/okn/o/sd
+          java -jar target/fair_ontologies-0.1.0.jar -ontURI https://w3id.org/okn/o/sd
