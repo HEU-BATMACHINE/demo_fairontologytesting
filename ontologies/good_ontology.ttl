@@ -9,7 +9,7 @@
 
 <https://w3id.org/example/good> rdf:type owl:Ontology ;
     dcterms:title "The Good Demo Ontology"@en ;
-    dcterms:description "An ontology designed to demonstrate high FAIR scores by including licenses, metadata, and proper annotations."@en ;
+    dcterms:description "An ontology designed to demonstrate high FAIR scores by including licenses, metadata, and proper annotations. :) "@en ;
     dcterms:license <http://creativecommons.org/licenses/by/4.0/> ;
     dcterms:creator "Jane Doe" ;
     owl:versionInfo "1.0.0" ;
