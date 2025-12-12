@@ -40,36 +40,36 @@ jobs:
         id: assess
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
-          # Initialize Report File
+          # 1. Initialize Report File
           REPORT_FILE="../report.md"
           echo "## 🦉 FAIR Ontology Quality Report" > $REPORT_FILE
           echo "| File | Score | Status |" >> $REPORT_FILE
           echo "| :--- | :---: | :---: |" >> $REPORT_FILE
 
-          # Find ontology files starting from repo root (..)
-          # Exclude the tool's own directory to avoid false positives
+          # 2. Find files (excluding the tool directory itself)
           FILES=$(find .. -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) -not -path "../fair_ontologies/*" -not -path "*/.*")
 
           if [ -z "$FILES" ]; then
-            echo "No ontology files found to scan." >> $REPORT_FILE
+            echo "**⚠️ No ontology files found.** Check your paths." >> $REPORT_FILE
+            cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
             exit 0
           fi
 
           for file in $FILES; do
-            # Create a clean name for the report (remove the leading ../)
             DISPLAY_NAME=$(echo $file | sed 's|^\.\./||')
+            # Create a unique filename for the JSON result based on the ontology filename
+            BASENAME=$(basename "$file")
+            OUTPUT_JSON="result_${BASENAME}.json"
+            
             echo "Processing $DISPLAY_NAME..."
             
-            # --- CORRECTED COMMAND ---
-            # using -ontFile for local files
-            # -out forces the output to a known file 'result.json'
-            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out result.json
+            # Run the JAR and save to the unique JSON file
+            java -jar target/fair_ontologies-*.jar -ontFile "$file" -out "$OUTPUT_JSON"
             
-            # Parse Score (Defaulting to 0 if parsing fails)
-            # We look for 'total_score' or 'overallScore' or 'score'
-            SCORE=$(jq -r '.total_score // .overallScore // .score // 0' result.json)
+            # Parse Score
+            SCORE=$(jq -r '.total_score // .overallScore // .score // 0' "$OUTPUT_JSON")
             
-            # Determine Status Emoji
+            # Emoji Logic
             if (( $(echo "$SCORE > 85" | bc -l) )); then
               STATUS="🟢 Excellent"
             elif (( $(echo "$SCORE > 60" | bc -l) )); then
@@ -78,12 +78,20 @@ jobs:
               STATUS="🔴 Poor"
             fi
             
-            # Add row to table
             echo "| \`$DISPLAY_NAME\` | **$SCORE%** | $STATUS |" >> $REPORT_FILE
           done
           
-          # Output report to GitHub Job Summary
+          # 3. Publish to Job Summary
           cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
+
+      # NEW: Upload the report and all JSON files as an artifact
+      - name: Upload Evidence Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fair-validation-results
+          path: |
+            report.md
+            ${{ env.FAIR_ONTOLOGIES_DIR }}/result_*.json
 
       # Post Comment (Only on PRs)
       - name: Comment on PR
