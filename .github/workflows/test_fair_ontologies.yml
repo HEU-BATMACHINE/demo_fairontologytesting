@@ -21,7 +21,7 @@ jobs:
         with:
           java-version: '11'
           distribution: 'temurin'
-          cache: maven
+          # REMOVED 'cache: maven' because pom.xml doesn't exist yet!
 
       - name: Clone Fair Ontologies Repository
         run: |
@@ -29,12 +29,13 @@ jobs:
 
       - name: Build JAR (Local/CLI Profile)
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
-        # The user specified using 'pom_jar.xml' specifically
         run: mvn clean install -f pom_jar.xml -DskipTests
 
       - name: Run CLI Test
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
-          # Running the JAR with the -ontURI flag
-          # Using a wildcard (*.jar) to handle version changes automatically
+          # Check if the jar was actually created before running
+          ls -l target/
+          
+          # Run the JAR
           java -jar target/fair_ontologies-*.jar -ontURI https://w3id.org/okn/o/sd
