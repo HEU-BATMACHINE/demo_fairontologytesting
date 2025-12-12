@@ -1,6 +1,3 @@
-Here is the updated `README.md` with the table section replaced by clear instructions on how to find the report.
-
------
 
 # FAIR Ontology Testing Demo
 
