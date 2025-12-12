@@ -37,52 +37,56 @@ jobs:
           mvn install -DskipTests -f ${{ env.FAIR_ONTOLOGIES_DIR }}/pom_jar.xml
 
       - name: Assess All Ontologies
-        id: assess
-        working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
-        run: |
-          # 1. Initialize Report File
-          REPORT_FILE="../report.md"
-          echo "## 🦉 FAIR Ontology Quality Report" > $REPORT_FILE
-          echo "| File | Score | Status |" >> $REPORT_FILE
-          echo "| :--- | :---: | :---: |" >> $REPORT_FILE
-
-          # 2. Find files (excluding the tool directory itself)
-          FILES=$(find .. -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) -not -path "../fair_ontologies/*" -not -path "*/.*")
-
-          if [ -z "$FILES" ]; then
-            echo "**⚠️ No ontology files found.** Check your paths." >> $REPORT_FILE
-            cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
-            exit 0
-          fi
-
-          for file in $FILES; do
-            DISPLAY_NAME=$(echo $file | sed 's|^\.\./||')
-            # Create a unique filename for the JSON result based on the ontology filename
-            BASENAME=$(basename "$file")
-            OUTPUT_JSON="result_${BASENAME}.json"
-            
-            echo "Processing $DISPLAY_NAME..."
-            
-            # Run the JAR and save to the unique JSON file
-            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out "$OUTPUT_JSON"
-            
-            # Parse Score
-            SCORE=$(jq -r '.total_score // .overallScore // .score // 0' "$OUTPUT_JSON")
-            
-            # Emoji Logic
-            if (( $(echo "$SCORE > 85" | bc -l) )); then
-              STATUS="🟢 Excellent"
-            elif (( $(echo "$SCORE > 60" | bc -l) )); then
-              STATUS="🟡 Warning"
-            else
-              STATUS="🔴 Poor"
-            fi
-            
-            echo "| \`$DISPLAY_NAME\` | **$SCORE%** | $STATUS |" >> $REPORT_FILE
-          done
-          
-          # 3. Publish to Job Summary
-          cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
+              id: assess
+              working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
+              run: |
+                # 1. Initialize Report File
+                REPORT_FILE="../report.md"
+                echo "## 🦉 FAIR Ontology Quality Report" > $REPORT_FILE
+                echo "| File | Score | Status |" >> $REPORT_FILE
+                echo "| :--- | :---: | :---: |" >> $REPORT_FILE
+      
+                # 2. Find files
+                FILES=$(find .. -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) -not -path "../fair_ontologies/*" -not -path "*/.*")
+      
+                if [ -z "$FILES" ]; then
+                  echo "**⚠️ No ontology files found.**" >> $REPORT_FILE
+                  cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
+                  exit 0
+                fi
+      
+                for file in $FILES; do
+                  DISPLAY_NAME=$(echo $file | sed 's|^\.\./||')
+                  BASENAME=$(basename "$file")
+                  OUTPUT_JSON="result_${BASENAME}.json"
+                  
+                  echo "Processing $DISPLAY_NAME..."
+                  
+                  # Run the JAR (Using your fixed filename)
+                  java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out "$OUTPUT_JSON"
+                  
+                  # --- FIX 1: Extract 'overall_score' ---
+                  # --- FIX 2: Multiply by 100 to convert 0.65 -> 65 ---
+                  RAW_SCORE=$(jq -r '.overall_score // 0' "$OUTPUT_JSON")
+                  SCORE=$(echo "$RAW_SCORE * 100" | bc)
+                  
+                  # Round to 1 decimal place for cleaner display
+                  SCORE_DISPLAY=$(printf "%.1f" $SCORE)
+                  
+                  # Determine Status Emoji based on the percentage
+                  if (( $(echo "$SCORE > 85" | bc -l) )); then
+                    STATUS="🟢 Excellent"
+                  elif (( $(echo "$SCORE > 50" | bc -l) )); then
+                    STATUS="🟡 Warning"
+                  else
+                    STATUS="🔴 Poor"
+                  fi
+                  
+                  echo "| \`$DISPLAY_NAME\` | **$SCORE_DISPLAY%** | $STATUS |" >> $REPORT_FILE
+                done
+                
+                # 3. Publish to Job Summary
+                cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
 
       # NEW: Upload the report and all JSON files as an artifact
       - name: Upload Evidence Artifacts
