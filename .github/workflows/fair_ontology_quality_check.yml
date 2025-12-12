@@ -1,11 +1,9 @@
 name: FAIR Ontology Quality Check
 
 on:
-  pull_request:
-    paths:
-      - '**.ttl'
-      - '**.owl'
-      - '**.rdf'
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
 env:
   FAIR_ONTOLOGIES_DIR: "fair_ontologies"
