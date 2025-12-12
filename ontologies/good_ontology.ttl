@@ -1,0 +1,21 @@
+@prefix : <https://w3id.org/example/good/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+
+<https://w3id.org/example/good> rdf:type owl:Ontology ;
+    dcterms:title "The Good Demo Ontology"@en ;
+    dcterms:description "An ontology designed to demonstrate high FAIR scores by including licenses, metadata, and proper annotations."@en ;
+    dcterms:license <http://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:creator "Jane Doe" ;
+    owl:versionInfo "1.0.0" ;
+    vann:preferredNamespacePrefix "good" ;
+    vann:preferredNamespaceUri "https://w3id.org/example/good/" .
+
+:HighQualityClass rdf:type owl:Class ;
+    rdfs:label "High Quality Class"@en ;
+    rdfs:comment "A class that is well documented and labeled."@en .

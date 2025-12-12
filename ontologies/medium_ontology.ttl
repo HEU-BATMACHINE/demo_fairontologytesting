@@ -1,0 +1,13 @@
+@prefix : <https://w3id.org/example/medium/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://w3id.org/example/medium> rdf:type owl:Ontology ;
+    dcterms:title "The Medium Ontology"@en ;
+    dcterms:description "This ontology has a description but is missing a license and version info."@en .
+
+:AverageClass rdf:type owl:Class ;
+    rdfs:label "Average Class" . 
+    # Missing rdfs:comment which lowers the score

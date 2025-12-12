@@ -1,0 +1,9 @@
+@prefix : <https://w3id.org/example/bad/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+<https://w3id.org/example/bad> rdf:type owl:Ontology .
+# No title, no description, no license!
+
+:BadClass rdf:type owl:Class .
+# No label, no comment. Machines can read this, humans cannot.

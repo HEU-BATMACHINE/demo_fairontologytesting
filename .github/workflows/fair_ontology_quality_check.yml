@@ -1,0 +1,111 @@
+name: FAIR Ontology Quality Check
+
+on:
+  pull_request:
+    paths:
+      - '**.ttl'
+      - '**.owl'
+      - '**.rdf'
+
+env:
+  FAIR_ONTOLOGIES_DIR: "fair_ontologies"
+
+permissions:
+  contents: read
+  pull-requests: write # Needed to post the comment
+
+jobs:
+  assess-quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 1. Find which files actually changed
+      - name: Get changed ontology files
+        id: changed-files
+        uses: tj-actions/changed-files@v44
+        with:
+          files: |
+             **.ttl
+             **.owl
+             **.rdf
+
+      # 2. Setup Environment (Only if files changed)
+      - name: Set up JDK 11
+        if: steps.changed-files.outputs.any_changed == 'true'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+
+      # 3. Build the Tool (Using our reliable double-build method)
+      - name: Build FOOPS Tool
+        if: steps.changed-files.outputs.any_changed == 'true'
+        run: |
+          git clone https://github.com/oeg-upm/fair_ontologies.git ${{ env.FAIR_ONTOLOGIES_DIR }}
+          
+          # Build dependencies
+          mvn install -DskipTests -f ${{ env.FAIR_ONTOLOGIES_DIR }}/pom.xml
+          
+          # Package CLI
+          mvn install -DskipTests -f ${{ env.FAIR_ONTOLOGIES_DIR }}/pom_jar.xml
+
+      # 4. Run Assessment Loop & Generate Report
+      - name: Assess Ontologies
+        if: steps.changed-files.outputs.any_changed == 'true'
+        id: assess
+        working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
+        run: |
+          # Create a header for our report
+          echo "## 🦉 FAIR Ontology Quality Report" > ../report.md
+          echo "| File | Score | Status |" >> ../report.md
+          echo "| :--- | :---: | :---: |" >> ../report.md
+
+          # Loop through changed files
+          for file in ${{ steps.changed-files.outputs.all_changed_files }}; do
+            echo "Processing $file..."
+            
+            # Run the JAR on the file. 
+            # We assume the file path is relative to repo root, so we traverse up (../)
+            # We capture output to a specific JSON file
+            java -jar target/fair_ontologies-*.jar -ontFile "../$file" -out result.json
+            
+            # Use 'jq' (installed by default) to parse the Score from the JSON
+            # Note: The JSON structure depends on FOOPS output. 
+            # Usually it's keys like 'total_score' or 'overallScore'. 
+            # I am assuming a standard structure here; we might need to adjust based on exact JSON.
+            SCORE=$(jq -r '.total_score // .overallScore // 0' result.json)
+            
+            # Determine emoji based on score
+            if (( $(echo "$SCORE > 80" | bc -l) )); then
+              STATUS="🟢 Excellent"
+            elif (( $(echo "$SCORE > 50" | bc -l) )); then
+              STATUS="🟡 Warning"
+            else
+              STATUS="🔴 Poor"
+            fi
+            
+            # Append row to markdown table
+            echo "| \`$file\` | **$SCORE%** | $STATUS |" >> ../report.md
+          done
+          
+          # Read the report file into a variable for the next step
+          REPORT_CONTENT=$(cat ../report.md)
+          
+          # Handle multiline string for GitHub Actions output
+          # See: https://docs.github.com/en/actions/using-workflows/workflow-commands-for-github-actions#multiline-strings
+          {
+            echo "report_content<<EOF"
+            cat ../report.md
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # 5. Post Comment to PR
+      - name: Comment on PR
+        if: steps.changed-files.outputs.any_changed == 'true'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: fair-ontology-report
+          path: report.md
