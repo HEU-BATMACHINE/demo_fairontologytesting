@@ -64,7 +64,7 @@ jobs:
             echo "Processing $DISPLAY_NAME..."
             
             # Run the JAR and save to the unique JSON file
-            java -jar target/fair_ontologies-*.jar -ontFile "$file" -out "$OUTPUT_JSON"
+            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out "$OUTPUT_JSON"
             
             # Parse Score
             SCORE=$(jq -r '.total_score // .overallScore // .score // 0' "$OUTPUT_JSON")
