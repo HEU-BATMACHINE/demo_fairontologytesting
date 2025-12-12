@@ -7,3 +7,4 @@
 
 :BadClass rdf:type owl:Class .
 # No label, no comment. Machines can read this, humans cannot.
+# trigger build

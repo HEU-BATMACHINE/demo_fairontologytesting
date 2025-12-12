@@ -6,7 +6,7 @@
 
 <https://w3id.org/example/medium> rdf:type owl:Ontology ;
     dcterms:title "The Medium Ontology"@en ;
-    dcterms:description "This ontology has a description but is missing a license and version info. Its 'ok'"@en .
+    dcterms:description "This ontology has a description but is missing a license and version info."@en .
 
 :AverageClass rdf:type owl:Class ;
     rdfs:label "Average Class" . 
