@@ -26,6 +26,10 @@ jobs:
       - name: Clone Fair Ontologies Repository
         run: |
           git clone https://github.com/oeg-upm/fair_ontologies.git ${{ env.FAIR_ONTOLOGIES_DIR }}
+          
+      - name: Check contents 
+        working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
+        run: ls 
 
       - name: Build JAR (Local/CLI Profile)
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
