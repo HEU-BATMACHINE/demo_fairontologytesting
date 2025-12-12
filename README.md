@@ -10,13 +10,6 @@ This repository demonstrates a **Continuous Integration (CI) pipeline for valida
 1.  **Add Ontologies:** Place your `.ttl`, `.owl`, or `.rdf` files anywhere in the repository (e.g., inside `ontologies/`).
 2.  **Automatic Scan:** The GitHub Action runs automatically on every `push` or `pull_request`.
 3.  **Get Reports:** Follow the instructions below to view the latest scores.
-
-## 📂 Project Structure
-
-  * `.github/workflows/`: Contains the CI automation scripts.
-  * `ontologies/`: Directory containing sample ontologies (Pass, Fail, and Warning examples).
-  * `README.md`: This dashboard.
-
 -----
 
 ## 📊 How to View the Report
