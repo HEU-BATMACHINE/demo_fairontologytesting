@@ -1,3 +1,5 @@
+Here is the updated `README.md` with the table section replaced by clear instructions on how to find the report.
+
 -----
 
 # FAIR Ontology Testing Demo
@@ -10,20 +12,23 @@ This repository demonstrates a **Continuous Integration (CI) pipeline for valida
 
 1.  **Add Ontologies:** Place your `.ttl`, `.owl`, or `.rdf` files anywhere in the repository (e.g., inside `ontologies/`).
 2.  **Automatic Scan:** The GitHub Action runs automatically on every `push` or `pull_request`.
-3.  **Get Reports:**
-      * **On PRs:** The bot posts a comment with the quality score.
-      * **On Main:** The table below is automatically updated with the latest scores.
-      * **In Actions:** Detailed JSON reports are available as build artifacts.
+3.  **Get Reports:** Follow the instructions below to view the latest scores.
 
 ## 📂 Project Structure
 
   * `.github/workflows/`: Contains the CI automation scripts.
   * `ontologies/`: Directory containing sample ontologies (Pass, Fail, and Warning examples).
-  * `README.md`: This dashboard (automatically updated).
+  * `README.md`: This dashboard.
 
 -----
 
-## 📊 Ontology Quality Status
+## 📊 How to View the Report
 
-*(This table is automatically updated by the GitHub Action on every push to main)*
-[![FAIR Ontology Quality Check (All Files)](https://github.com/HEU-BATMACHINE/demo_fairontologytesting/actions/workflows/fair_ontology_quality_check.yml/badge.svg)](https://github.com/HEU-BATMACHINE/demo_fairontologytesting/actions/workflows/fair_ontology_quality_check.yml)
+To view the latest quality scores and status table:
+
+1.  Click the **Actions** tab at the top of this repository.
+2.  Select the **"FAIR Ontology Quality Check (All Files)"** workflow from the left sidebar.
+3.  Click the **title of the latest run** in the list (usually the commit message).
+4.  **Scroll to the very bottom** of the page.
+      * You will see the **FAIR Ontology Quality Report** table.
+      * Under **Artifacts**, you can download `fair-validation-results` to see the full JSON output for debugging.
