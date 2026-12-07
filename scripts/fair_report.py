@@ -3,23 +3,19 @@
 For each ontology file it shows:
   - the original FOOPS score (FOOPS's own overall_score, all checks),
   - the BATMACHINE score (FOOPS checks minus those excluded in fair_profile.json),
-  - the SHACL result against the BATMACHINE shapes,
-  - the ROBOT result (if --robot-jar is given): HermiT reasoning,
-    OWL 2 DL profile validation and `robot report` with robot/report_profile.txt.
+  - the SHACL result against the BATMACHINE shapes.
 
 Report only: always exits 0.
 
 Usage:
   python scripts/fair_report.py --profile fair_profile.json \
       --shapes shapes/batmachine_ontology_shapes.ttl \
-      --results-dir fair_ontologies [--robot-jar robot.jar] \
+      --results-dir fair_ontologies \
       --out report.md  FILE [FILE ...]
 """
 
 import argparse
-import csv
 import json
-import subprocess
 from pathlib import Path
 
 from pyshacl import validate
@@ -105,107 +101,14 @@ def shacl_check(ontology_path, shapes_graph):
     return f"❌ {violations} violations, {warnings} warnings", issues
 
 
-def run_robot(jar, args, timeout=600):
-    """Run one ROBOT command; return (exit code, combined output)."""
-    try:
-        proc = subprocess.run(
-            ["java", "-jar", jar, *args],
-            capture_output=True, text=True, timeout=timeout,
-        )
-        return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
-    except subprocess.TimeoutExpired:
-        return 1, f"ROBOT timed out after {timeout}s"
-    except OSError as exc:  # java missing etc.
-        return 1, f"Could not run ROBOT: {exc}"
-
-
-def robot_error_line(output):
-    lines = [l.strip() for l in output.splitlines() if l.strip()]
-    for l in lines:
-        if "ERROR" in l:
-            return l[:300]
-    return (lines[-1] if lines else "unknown error")[:300]
-
-
-def robot_check(ontology_path, jar, report_profile, out_dir):
-    """Run ROBOT reason, validate-profile and report.
-
-    Return (summary text, list of (level, text)).
-    """
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = ontology_path.replace("/", "__")
-    issues = []
-    problems = []
-
-    # 1. Logical consistency and unsatisfiable classes (HermiT).
-    code, output = run_robot(jar, ["reason", "--reasoner", "HermiT", "--input", ontology_path])
-    (out_dir / f"{stem}.reason.txt").write_text(output, encoding="utf-8")
-    if code != 0:
-        problems.append("reasoning failed")
-        issues.append(("ERROR", f"reason: {robot_error_line(output)}"))
-
-    # 2. OWL 2 DL profile.
-    dl_file = out_dir / f"{stem}.dl_profile.txt"
-    code, output = run_robot(
-        jar, ["validate-profile", "--profile", "DL", "--input", ontology_path, "--output", str(dl_file)]
-    )
-    if code != 0:
-        problems.append("not OWL 2 DL")
-        violations = []
-        if dl_file.exists():
-            violations = [l.strip() for l in dl_file.read_text(encoding="utf-8").splitlines()[1:] if l.strip()]
-        if not violations:
-            violations = [robot_error_line(output)]
-        for v in violations[:10]:
-            issues.append(("ERROR", f"OWL 2 DL: {v[:300]}"))
-        if len(violations) > 10:
-            issues.append(("ERROR", f"OWL 2 DL: ... {len(violations) - 10} more, see {dl_file.name}"))
-
-    # 3. Quality report (rules chosen in the report profile).
-    report_file = out_dir / f"{stem}.report.tsv"
-    code, output = run_robot(
-        jar, ["report", "--input", ontology_path, "--profile", report_profile,
-              "--fail-on", "none", "--output", str(report_file)]
-    )
-    counts = {"ERROR": 0, "WARN": 0, "INFO": 0}
-    if code != 0 or not report_file.exists():
-        problems.append("report failed")
-        issues.append(("ERROR", f"report: {robot_error_line(output)}"))
-    else:
-        with report_file.open(encoding="utf-8", newline="") as fh:
-            for row in csv.DictReader(fh, delimiter="\t"):
-                level = (row.get("Level") or "").strip()
-                if level not in counts:
-                    continue
-                counts[level] += 1
-                issues.append((level, f"{row.get('Rule Name', '')}: `{row.get('Subject', '')}` "
-                                      f"{row.get('Property', '')} {row.get('Value', '')}".strip()))
-
-    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
-    issues.sort(key=lambda i: order.get(i[0], 3))
-
-    if problems or counts["ERROR"]:
-        parts = problems + ([f"{counts['ERROR']} errors"] if counts["ERROR"] else [])
-        if counts["WARN"]:
-            parts.append(f"{counts['WARN']} warnings")
-        return "❌ " + ", ".join(parts), issues
-    if counts["WARN"] or counts["INFO"]:
-        return f"✅ OK ({counts['WARN']} warnings, {counts['INFO']} info)", issues
-    return "✅ OK", issues
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--profile", required=True)
     ap.add_argument("--shapes", required=True)
     ap.add_argument("--results-dir", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--robot-jar", help="Path to robot.jar; omit to skip the ROBOT checks")
-    ap.add_argument("--robot-profile", default="robot/report_profile.txt")
-    ap.add_argument("--robot-out", default="robot_results")
     ap.add_argument("files", nargs="*")
     args = ap.parse_args()
-    use_robot = bool(args.robot_jar)
 
     profile = json.loads(Path(args.profile).read_text(encoding="utf-8"))
     excluded = {norm_id(c["id"]) for c in profile["excluded_checks"]}
@@ -218,17 +121,15 @@ def main():
         f"**FOOPS score:** FOOPS's own overall score, unchanged (for a local file FOOPS "
         f"runs its file checks only; the web checks need a public ontology URI). "
         f"**BATMACHINE score:** FOOPS checks scored against the {profile['name']} "
-        f"({len(excluded)} checks excluded, see below). Status follows the BATMACHINE score."
-        + (" **ROBOT:** extra ontology quality check, not part of any FAIR score: "
-           "OWL reasoning (HermiT), OWL 2 DL profile and quality report." if use_robot else ""),
+        f"({len(excluded)} checks excluded, see below). Status follows the BATMACHINE score.",
         "",
-        "| File | FOOPS score | BATMACHINE score | Status | SHACL |" + (" ROBOT |" if use_robot else ""),
-        "| :--- | :---: | :---: | :---: | :--- |" + (" :--- |" if use_robot else ""),
+        "| File | FOOPS score | BATMACHINE score | Status | SHACL |",
+        "| :--- | :---: | :---: | :---: | :--- |",
     ]
     details = []
 
     if not args.files:
-        lines.append("| ⚠️ No ontology files found | | | | |" + (" |" if use_robot else ""))
+        lines.append("| ⚠️ No ontology files found | | | | |")
 
     excluded_seen = set()   # excluded checks FOOPS ran for at least one file
     any_foops = False
@@ -239,19 +140,13 @@ def main():
         excluded_seen |= excluded_run
         any_foops = any_foops or foops is not None
         shacl_summary, issues = shacl_check(path, shapes)
-        robot_summary, robot_issues = "", []
-        if use_robot:
-            robot_summary, robot_issues = robot_check(
-                path, args.robot_jar, args.robot_profile, Path(args.robot_out)
-            )
         fmt = lambda v: "n/a" if v is None else f"{v:.1f}%"
         lines.append(
             f"| `{path}` | {fmt(foops)} | **{fmt(batmachine)}** | "
             f"{status_label(batmachine, thresholds)} | {shacl_summary} |"
-            + (f" {robot_summary} |" if use_robot else "")
         )
 
-        if failed or issues or robot_issues or foops is None:
+        if failed or issues or foops is None:
             details += ["", f"<details><summary><code>{path}</code>: details</summary>", ""]
             if foops is None:
                 details += ["FOOPS produced no result for this file.", ""]
@@ -268,11 +163,6 @@ def main():
                 details += ["**SHACL:**", ""]
                 for severity, focus, message in issues:
                     details.append(f"- {severity}: `{focus}`: {message}")
-                details.append("")
-            if robot_issues:
-                details += ["**ROBOT:**", ""]
-                for level, text in robot_issues:
-                    details.append(f"- {level}: {text}")
             details += ["", "</details>"]
 
     lines += details

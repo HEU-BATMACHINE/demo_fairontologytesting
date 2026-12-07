@@ -13,18 +13,17 @@ This repository demonstrates a **Continuous Integration (CI) pipeline for valida
 
 ## 🔋 BATMACHINE FAIR profile
 
-Each ontology gets four results:
+Each ontology gets three results:
 
 | Column | What it is |
 | :--- | :--- |
-| **FOOPS score** | FOOPS's original overall score, unchanged. For a local file FOOPS runs only its file checks; the web checks (content negotiation, URI resolution, registries) only run when FOOPS assesses a public ontology URI. So for our private files the FOOPS and BATMACHINE scores are normally the same. |
-| **BATMACHINE score** | FOOPS checks minus those that don't apply to a private ontology. The status colour follows this score. |
+| **FOOPS score** | FOOPS's original overall score, unchanged. For a local file FOOPS runs only its file checks; the web checks (content negotiation, URI resolution, registries) only run when FOOPS assesses a public ontology URI. |
+| **BATMACHINE score** | The same FOOPS results, minus the checks BATMACHINE does not require (see `fair_profile.json`). The status colour follows this score. |
 | **SHACL** | Validation against our own requirements in [`shapes/batmachine_ontology_shapes.ttl`](shapes/batmachine_ontology_shapes.ttl). |
-| **ROBOT** | Extra quality check, not part of FAIR or the scores. [ROBOT](https://robot.obolibrary.org/) checks: logical consistency and unsatisfiable classes (HermiT reasoner), OWL 2 DL profile, and a quality report using the rules in [`robot/report_profile.txt`](robot/report_profile.txt). |
 
+* **BATMACHINE public ontologies** (`mathis.ttl`, `netzsch.ttl`) are downloaded fresh from the `HEU-BATMACHINE` repositories on every run, into `ontologies/external/` (not committed). Add more in the "Download BATMACHINE Ontologies" step of the workflow.
 * **Excluded checks** are listed with their reasons in [`fair_profile.json`](fair_profile.json). Edit that file to change the profile.
 * **SHACL shapes:** `sh:Violation` means required, `sh:Warning` means recommended. Files in `shapes/` are not scored as ontologies.
-* **ROBOT report rules:** only generic rules are enabled (duplicate/multiple labels, whitespace, deprecated references, equivalent classes). OBO-specific rules, and checks SHACL already does, are left out. Raw ROBOT output is in the `robot_results/` folder of the artifact.
 * The report is built by [`scripts/fair_report.py`](scripts/fair_report.py). The pipeline only reports; it never fails the build.
 -----
 

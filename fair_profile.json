@@ -7,7 +7,8 @@
     { "id": "VER2",       "status": "decided",    "reason": "Version IRI cannot resolve publicly for a private ontology." },
     { "id": "FIND2",      "status": "decided",    "reason": "Prefix will not be registered in public registries (prefix.cc, LOV)." },
     { "id": "FIND3",      "status": "decided",    "reason": "Ontology will not be listed in a public registry (LOV)." },
-    { "id": "FIND_3_BIS", "status": "to confirm", "reason": "FOOPS tests metadata persistence via LOV registration. Need to agree how BATMACHINE meets A2 instead." }
+    { "id": "FIND_3_BIS", "status": "to confirm", "reason": "FOOPS tests metadata persistence via LOV registration. Need to agree how BATMACHINE meets A2 instead." },
+    { "id": "OM3",        "status": "to confirm", "reason": "Detailed metadata (DOI, logo, status, source, publisher, issued) is not required by BATMACHINE. Publisher and issued are recommended in the SHACL shapes instead." }
   ],
   "status_thresholds": { "excellent": 85, "warning": 50 }
 }

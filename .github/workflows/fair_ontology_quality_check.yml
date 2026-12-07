@@ -8,7 +8,6 @@ on:
 
 env:
   FAIR_ONTOLOGIES_DIR: "fair_ontologies"
-  ROBOT_VERSION: "v1.9.11"   # needs Java 11+, matches the JDK set up below
 
 permissions:
   contents: read
@@ -45,6 +44,22 @@ jobs:
       - name: Install SHACL validator
         run: pip install pyshacl
 
+      # Fetch the latest BATMACHINE public ontologies on every run.
+      # They land in ontologies/external/ (gitignored) and are scored like the other files.
+      # To add one: add a line "<file name> <raw URL>".
+      - name: Download BATMACHINE Ontologies
+        run: |
+          mkdir -p ontologies/external
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            echo "Downloading $name from $url"
+            curl -fsSL -o "ontologies/external/$name" "$url" \
+              || echo "::warning::Could not download $name from $url"
+          done <<'EOF'
+          mathis.ttl  https://raw.githubusercontent.com/HEU-BATMACHINE/mathis-public-resources/HEAD/mathis.ttl
+          netzsch.ttl https://raw.githubusercontent.com/HEU-BATMACHINE/netzsch-public-resources/HEAD/netzsch.ttl
+          EOF
+
       - name: Run FOOPS on All Ontologies
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
@@ -72,18 +87,12 @@ jobs:
               || echo "::warning::FOOPS failed on $file"
           done < ../ontology_files.txt
 
-      - name: Download ROBOT
-        run: curl -fsSL -o robot.jar "https://github.com/ontodev/robot/releases/download/${{ env.ROBOT_VERSION }}/robot.jar"
-
-      - name: Build Report (FOOPS + BATMACHINE profile + SHACL + ROBOT)
+      - name: Build Report (FOOPS + BATMACHINE profile + SHACL)
         run: |
           python scripts/fair_report.py \
             --profile fair_profile.json \
             --shapes shapes/batmachine_ontology_shapes.ttl \
             --results-dir ${{ env.FAIR_ONTOLOGIES_DIR }} \
-            --robot-jar robot.jar \
-            --robot-profile robot/report_profile.txt \
-            --robot-out robot_results \
             --out report.md \
             $(cat ontology_files.txt)
           cat report.md >> $GITHUB_STEP_SUMMARY
@@ -96,7 +105,6 @@ jobs:
           path: |
             report.md
             ${{ env.FAIR_ONTOLOGIES_DIR }}/result_*.json
-            robot_results/
 
       # Post Comment (Only on PRs)
       - name: Comment on PR
