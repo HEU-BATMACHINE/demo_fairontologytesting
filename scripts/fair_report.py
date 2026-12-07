@@ -31,8 +31,9 @@ SH = Namespace("http://www.w3.org/ns/shacl#")
 
 
 def norm_id(check_id):
-    # FOOPS writes some IDs both ways, e.g. "OM5.1" and "OM5_1".
-    return check_id.upper().replace(".", "_")
+    # Newer FOOPS writes IDs as URLs ("https://w3id.org/foops/test/CN1"),
+    # older ones as plain IDs; some both ways, e.g. "OM5.1" and "OM5_1".
+    return check_id.rstrip("/").rsplit("/", 1)[-1].upper().replace(".", "_")
 
 
 def results_json_name(path):
@@ -57,17 +58,22 @@ def status_label(score, thresholds):
 
 
 def foops_scores(result_file, excluded):
-    """Return (foops_pct, batmachine_pct, failed_kept_checks) or Nones if no result."""
+    """Return (foops_pct, batmachine_pct, failed_kept_checks, excluded_ids_run).
+
+    excluded_ids_run: excluded checks FOOPS actually ran for this file.
+    """
     if not result_file.exists():
-        return None, None, []
+        return None, None, [], set()
     data = json.loads(result_file.read_text(encoding="utf-8"))
     foops = float(data.get("overall_score") or 0) * 100
-    kept = [c for c in data.get("checks", []) if norm_id(c["id"]) not in excluded]
+    checks = data.get("checks", [])
+    excluded_run = {norm_id(c["id"]) for c in checks} & excluded
+    kept = [c for c in checks if norm_id(c["id"]) not in excluded]
     if not kept:
-        return foops, None, []
+        return foops, None, [], excluded_run
     batmachine = sum(check_ratio(c) for c in kept) / len(kept) * 100
     failed = [c for c in kept if check_ratio(c) < 1.0]
-    return foops, batmachine, failed
+    return foops, batmachine, failed, excluded_run
 
 
 def shacl_check(ontology_path, shapes_graph):
@@ -209,7 +215,8 @@ def main():
     lines = [
         "## 🦉 FAIR Ontology Quality Report",
         "",
-        f"**FOOPS score:** FOOPS's own overall score, all checks. "
+        f"**FOOPS score:** FOOPS's own overall score, unchanged (for a local file FOOPS "
+        f"runs its file checks only; the web checks need a public ontology URI). "
         f"**BATMACHINE score:** FOOPS checks scored against the {profile['name']} "
         f"({len(excluded)} checks excluded, see below). Status follows the BATMACHINE score."
         + (" **ROBOT:** extra ontology quality check, not part of any FAIR score: "
@@ -223,10 +230,14 @@ def main():
     if not args.files:
         lines.append("| ⚠️ No ontology files found | | | | |" + (" |" if use_robot else ""))
 
+    excluded_seen = set()   # excluded checks FOOPS ran for at least one file
+    any_foops = False
     for path in args.files:
-        foops, batmachine, failed = foops_scores(
+        foops, batmachine, failed, excluded_run = foops_scores(
             Path(args.results_dir) / results_json_name(path), excluded
         )
+        excluded_seen |= excluded_run
+        any_foops = any_foops or foops is not None
         shacl_summary, issues = shacl_check(path, shapes)
         robot_summary, robot_issues = "", []
         if use_robot:
@@ -248,7 +259,7 @@ def main():
                 details += ["**FOOPS checks not fully passed (counted in BATMACHINE score):**", ""]
                 for c in failed:
                     details.append(
-                        f"- `{c['id']}` {c.get('title', '')}: "
+                        f"- `{norm_id(c['id'])}` {c.get('title', '')}: "
                         f"{c.get('total_passed_tests', 0)}/{c.get('total_tests_run', 0)}. "
                         f"{c.get('explanation', '')}"
                     )
@@ -266,9 +277,18 @@ def main():
 
     lines += details
     lines += ["", "### Checks excluded from the BATMACHINE score", ""]
-    lines += ["| Check | Status | Reason |", "| :--- | :--- | :--- |"]
+    if any_foops and not excluded_seen:
+        lines += [
+            "> ℹ️ FOOPS ran none of these checks in this run. When it assesses a local file "
+            "it skips the web checks (content negotiation, URI resolution, registries), "
+            "so the FOOPS and BATMACHINE scores are the same. The exclusions only make a "
+            "difference when FOOPS assesses a published ontology by its URI.",
+            "",
+        ]
+    lines += ["| Check | Status | Run by FOOPS? | Reason |", "| :--- | :--- | :---: | :--- |"]
     for c in profile["excluded_checks"]:
-        lines.append(f"| `{c['id']}` | {c['status']} | {c['reason']} |")
+        seen = "yes" if norm_id(c["id"]) in excluded_seen else "no"
+        lines.append(f"| `{c['id']}` | {c['status']} | {seen} | {c['reason']} |")
 
     Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Report written to {args.out}")

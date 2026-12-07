@@ -17,7 +17,7 @@ Each ontology gets four results:
 
 | Column | What it is |
 | :--- | :--- |
-| **FOOPS score** | FOOPS's original overall score, all checks. |
+| **FOOPS score** | FOOPS's original overall score, unchanged. For a local file FOOPS runs only its file checks; the web checks (content negotiation, URI resolution, registries) only run when FOOPS assesses a public ontology URI. So for our private files the FOOPS and BATMACHINE scores are normally the same. |
 | **BATMACHINE score** | FOOPS checks minus those that don't apply to a private ontology. The status colour follows this score. |
 | **SHACL** | Validation against our own requirements in [`shapes/batmachine_ontology_shapes.ttl`](shapes/batmachine_ontology_shapes.ttl). |
 | **ROBOT** | Extra quality check, not part of FAIR or the scores. [ROBOT](https://robot.obolibrary.org/) checks: logical consistency and unsatisfiable classes (HermiT reasoner), OWL 2 DL profile, and a quality report using the rules in [`robot/report_profile.txt`](robot/report_profile.txt). |
