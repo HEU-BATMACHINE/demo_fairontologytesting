@@ -10,6 +10,22 @@ This repository demonstrates a **Continuous Integration (CI) pipeline for valida
 1.  **Add Ontologies:** Place your `.ttl`, `.owl`, or `.rdf` files anywhere in the repository (e.g., inside `ontologies/`).
 2.  **Automatic Scan:** The GitHub Action runs automatically on every `push` or `pull_request`.
 3.  **Get Reports:** Follow the instructions below to view the latest scores.
+
+## 🔋 BATMACHINE FAIR profile
+
+Each ontology gets four results:
+
+| Column | What it is |
+| :--- | :--- |
+| **FOOPS score** | FOOPS's original overall score, all checks. |
+| **BATMACHINE score** | FOOPS checks minus those that don't apply to a private ontology. The status colour follows this score. |
+| **SHACL** | Validation against our own requirements in [`shapes/batmachine_ontology_shapes.ttl`](shapes/batmachine_ontology_shapes.ttl). |
+| **ROBOT** | Extra quality check, not part of FAIR or the scores. [ROBOT](https://robot.obolibrary.org/) checks: logical consistency and unsatisfiable classes (HermiT reasoner), OWL 2 DL profile, and a quality report using the rules in [`robot/report_profile.txt`](robot/report_profile.txt). |
+
+* **Excluded checks** are listed with their reasons in [`fair_profile.json`](fair_profile.json). Edit that file to change the profile.
+* **SHACL shapes:** `sh:Violation` means required, `sh:Warning` means recommended. Files in `shapes/` are not scored as ontologies.
+* **ROBOT report rules:** only generic rules are enabled (duplicate/multiple labels, whitespace, deprecated references, equivalent classes). OBO-specific rules, and checks SHACL already does, are left out. Raw ROBOT output is in the `robot_results/` folder of the artifact.
+* The report is built by [`scripts/fair_report.py`](scripts/fair_report.py). The pipeline only reports; it never fails the build.
 -----
 
 ## 📊 How to View the Report

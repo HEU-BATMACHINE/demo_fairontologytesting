@@ -1,0 +1,13 @@
+{
+  "name": "BATMACHINE FAIR profile",
+  "description": "Which FOOPS checks count towards the BATMACHINE score. BATMACHINE ontologies are private (access-controlled), so checks that need public web publication or public registries are excluded. FAIR does not require open access (principle A1.2 allows authentication).",
+  "excluded_checks": [
+    { "id": "CN1",        "status": "decided",    "reason": "Content negotiation needs the ontology served on the public web." },
+    { "id": "URI1",       "status": "decided",    "reason": "Ontology URI cannot resolve publicly for a private ontology." },
+    { "id": "VER2",       "status": "decided",    "reason": "Version IRI cannot resolve publicly for a private ontology." },
+    { "id": "FIND2",      "status": "decided",    "reason": "Prefix will not be registered in public registries (prefix.cc, LOV)." },
+    { "id": "FIND3",      "status": "decided",    "reason": "Ontology will not be listed in a public registry (LOV)." },
+    { "id": "FIND_3_BIS", "status": "to confirm", "reason": "FOOPS tests metadata persistence via LOV registration. Need to agree how BATMACHINE meets A2 instead." }
+  ],
+  "status_thresholds": { "excellent": 85, "warning": 50 }
+}

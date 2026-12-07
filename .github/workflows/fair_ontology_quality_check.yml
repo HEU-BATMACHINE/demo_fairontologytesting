@@ -8,6 +8,7 @@ on:
 
 env:
   FAIR_ONTOLOGIES_DIR: "fair_ontologies"
+  ROBOT_VERSION: "v1.9.11"   # needs Java 11+, matches the JDK set up below
 
 permissions:
   contents: read
@@ -36,56 +37,47 @@ jobs:
           # 2. Package the CLI jar (CLI POM)
           mvn install -DskipTests -f ${{ env.FAIR_ONTOLOGIES_DIR }}/pom_jar.xml
 
-      - name: Assess All Ontologies
-        id: assess
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SHACL validator
+        run: pip install pyshacl
+
+      - name: Run FOOPS on All Ontologies
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
-          # 1. Initialize Report File
-          REPORT_FILE="../report.md"
-          echo "## 🦉 FAIR Ontology Quality Report" > $REPORT_FILE
-          echo "| File | Score | Status |" >> $REPORT_FILE
-          echo "| :--- | :---: | :---: |" >> $REPORT_FILE
-      
-          # 2. Find files
-          FILES=$(find .. -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) -not -path "../fair_ontologies/*" -not -path "*/.*")
-      
-          if [ -z "$FILES" ]; then
-            echo "**⚠️ No ontology files found.**" >> $REPORT_FILE
-            cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
-            exit 0
-          fi
-      
-          for file in $FILES; do
-            DISPLAY_NAME=$(echo $file | sed 's|^\.\./||')
-            BASENAME=$(basename "$file")
-            OUTPUT_JSON="result_${BASENAME}.json"
-            
-            echo "Processing $DISPLAY_NAME..."
-            
-            # Run the JAR
-            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out "$OUTPUT_JSON"
-            
-            # Extract 'overall_score' and convert to percentage (0.65 -> 65)
-            RAW_SCORE=$(jq -r '.overall_score // 0' "$OUTPUT_JSON")
-            SCORE=$(echo "$RAW_SCORE * 100" | bc)
-            
-            # Round to 1 decimal place
-            SCORE_DISPLAY=$(printf "%.1f" $SCORE)
-            
-            # Determine Status Emoji
-            if (( $(echo "$SCORE > 85" | bc -l) )); then
-              STATUS="🟢 Excellent"
-            elif (( $(echo "$SCORE > 50" | bc -l) )); then
-              STATUS="🟡 Warning"
-            else
-              STATUS="🔴 Poor"
-            fi
-            
-            echo "| \`$DISPLAY_NAME\` | **$SCORE_DISPLAY%** | $STATUS |" >> $REPORT_FILE
-          done
-          
-          # 3. Publish to Job Summary
-          cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
+          # Find ontology files (skip the FOOPS clone, hidden dirs and the SHACL shapes)
+          cd ..
+          find . -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) \
+            -not -path "./fair_ontologies/*" -not -path "./shapes/*" -not -path "*/.*" \
+            | sed 's|^\./||' | sort > ontology_files.txt
+          cat ontology_files.txt
+          cd ${{ env.FAIR_ONTOLOGIES_DIR }}
+
+          while read -r file; do
+            OUTPUT_JSON="result_${file//\//__}.json"
+            echo "Processing $file..."
+            java -jar target/fair_ontologies-0.1.0.jar -ontFile "../$file" -out "$OUTPUT_JSON" \
+              || echo "::warning::FOOPS failed on $file"
+          done < ../ontology_files.txt
+
+      - name: Download ROBOT
+        run: curl -fsSL -o robot.jar "https://github.com/ontodev/robot/releases/download/${{ env.ROBOT_VERSION }}/robot.jar"
+
+      - name: Build Report (FOOPS + BATMACHINE profile + SHACL + ROBOT)
+        run: |
+          python scripts/fair_report.py \
+            --profile fair_profile.json \
+            --shapes shapes/batmachine_ontology_shapes.ttl \
+            --results-dir ${{ env.FAIR_ONTOLOGIES_DIR }} \
+            --robot-jar robot.jar \
+            --robot-profile robot/report_profile.txt \
+            --robot-out robot_results \
+            --out report.md \
+            $(cat ontology_files.txt)
+          cat report.md >> $GITHUB_STEP_SUMMARY
 
       # Upload the report and all JSON files as an artifact
       - name: Upload Evidence Artifacts
@@ -95,6 +87,7 @@ jobs:
           path: |
             report.md
             ${{ env.FAIR_ONTOLOGIES_DIR }}/result_*.json
+            robot_results/
 
       # Post Comment (Only on PRs)
       - name: Comment on PR
