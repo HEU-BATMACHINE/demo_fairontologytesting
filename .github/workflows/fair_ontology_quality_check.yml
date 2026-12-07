@@ -56,10 +56,19 @@ jobs:
           cat ontology_files.txt
           cd ${{ env.FAIR_ONTOLOGIES_DIR }}
 
+          # The CLI jar's version comes from pom_jar.xml (it changes upstream, and
+          # pom.xml builds a different server jar into the same target/ folder).
+          FOOPS_VERSION=$(mvn -q -f pom_jar.xml help:evaluate -Dexpression=project.version -DforceStdout)
+          FOOPS_JAR="target/fair_ontologies-${FOOPS_VERSION}.jar"
+          if [ ! -f "$FOOPS_JAR" ]; then
+            echo "::error::FOOPS CLI jar not found: $FOOPS_JAR"; ls target/*.jar; exit 1
+          fi
+          echo "Using $FOOPS_JAR"
+
           while read -r file; do
             OUTPUT_JSON="result_${file//\//__}.json"
             echo "Processing $file..."
-            java -jar target/fair_ontologies-0.1.0.jar -ontFile "../$file" -out "$OUTPUT_JSON" \
+            java -jar "$FOOPS_JAR" -ontFile "../$file" -out "$OUTPUT_JSON" \
               || echo "::warning::FOOPS failed on $file"
           done < ../ontology_files.txt
 

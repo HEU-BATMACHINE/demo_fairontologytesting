@@ -29,6 +29,21 @@
     vann:preferredNamespacePrefix "good" ;
     vann:preferredNamespaceUri "https://w3id.org/example/good/" .
 
+# --- Declarations of reused annotation properties (required for OWL 2 DL) ---
+dcterms:title                 rdf:type owl:AnnotationProperty .
+dcterms:description           rdf:type owl:AnnotationProperty .
+dcterms:license               rdf:type owl:AnnotationProperty .
+dcterms:creator               rdf:type owl:AnnotationProperty .
+dcterms:publisher             rdf:type owl:AnnotationProperty .
+dcterms:created               rdf:type owl:AnnotationProperty .
+dcterms:issued                rdf:type owl:AnnotationProperty .
+dcterms:bibliographicCitation rdf:type owl:AnnotationProperty .
+vann:preferredNamespacePrefix rdf:type owl:AnnotationProperty .
+vann:preferredNamespaceUri    rdf:type owl:AnnotationProperty .
+
+# xsd:date is not in the OWL 2 datatype map, so declare it.
+xsd:date rdf:type rdfs:Datatype .
+
 # --- Classes with Metadata (Interoperable/Reusable) ---
 :HighQualityClass rdf:type owl:Class ;
     rdfs:label "High Quality Class"@en ;

@@ -45,11 +45,34 @@ bm:OntologyMetadataShape
           sh:message "Recommended: dcterms:bibliographicCitation." ] .
 
 # ---------------------------------------------------------------
-# Every class and property needs a label and a definition
+# Every class and property of the ontology's OWN namespace needs a
+# label and a definition. Terms reused from other vocabularies (e.g.
+# dcterms:title declared as owl:AnnotationProperty for OWL 2 DL) are
+# skipped. Own namespace = vann:preferredNamespaceUri of the ontology;
+# if the ontology declares none, every term is checked.
+# Uses a SHACL-AF SPARQL target (pyshacl: advanced=True).
 # ---------------------------------------------------------------
+bm:prefixes
+    sh:declare
+        [ sh:prefix "owl" ;  sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+        [ sh:prefix "vann" ; sh:namespace "http://purl.org/vocab/vann/"^^xsd:anyURI ] .
+
+bm:OwnTermsTarget
+    a sh:SPARQLTarget ;
+    sh:prefixes bm:prefixes ;
+    sh:select """
+        SELECT DISTINCT ?this WHERE {
+            VALUES ?type { owl:Class owl:ObjectProperty owl:DatatypeProperty owl:AnnotationProperty }
+            ?this a ?type .
+            FILTER(isIRI(?this))
+            OPTIONAL { ?ontology a owl:Ontology ; vann:preferredNamespaceUri ?ns . }
+            FILTER(!BOUND(?ns) || STRSTARTS(STR(?this), STR(?ns)))
+        }
+    """ .
+
 bm:TermDocumentationShape
     a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:target bm:OwnTermsTarget ;
     sh:or (
         [ sh:path rdfs:label ;     sh:minCount 1 ]
         [ sh:path skos:prefLabel ; sh:minCount 1 ]
@@ -59,7 +82,7 @@ bm:TermDocumentationShape
 
 bm:TermDefinitionShape
     a sh:NodeShape ;
-    sh:targetClass owl:Class , owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty ;
+    sh:target bm:OwnTermsTarget ;
     sh:or (
         [ sh:path skos:definition ; sh:minCount 1 ]
         [ sh:path rdfs:comment ;    sh:minCount 1 ]

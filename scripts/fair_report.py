@@ -78,7 +78,10 @@ def shacl_check(ontology_path, shapes_graph):
     except Exception as exc:  # unparseable file
         return "❌ Parse error", [("Violation", ontology_path, str(exc).splitlines()[0])]
 
-    conforms, results, _ = validate(data, shacl_graph=shapes_graph, inference="none")
+    conforms, results, _ = validate(
+        data, shacl_graph=shapes_graph, inference="none",
+        advanced=True,  # needed for the SPARQL target in the shapes
+    )
     issues = []
     for r in results.subjects(RDF.type, SH.ValidationResult):
         severity = str(results.value(r, SH.resultSeverity)).split("#")[-1]
