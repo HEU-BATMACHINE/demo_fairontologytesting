@@ -65,6 +65,32 @@ jobs:
           sintef-viscometer.ttl https://raw.githubusercontent.com/HEU-BATMACHINE/sintef-viscometer-public-resources/HEAD/sintef-viscosity_measurement_ontology.ttl
           EOF
 
+      # TEMPORARY: also check the FAIR-fix branch of each repo, next to main.
+      # Repos without this branch are skipped. Delete this whole step (and the
+      # gitignore line for ontologies/fair-branch/) once the branches are merged.
+      - name: Download BATMACHINE Ontologies (FAIR-fix branch, temporary)
+        run: |
+          BRANCH="Add-missing-Labels-and-fields-to-make-it-more-FAIR"
+          mkdir -p ontologies/fair-branch
+          while read -r name repo file; do
+            [ -z "$name" ] && continue
+            url="https://raw.githubusercontent.com/HEU-BATMACHINE/$repo/$BRANCH/$file"
+            if curl -fsSL -o "ontologies/fair-branch/$name" "$url"; then
+              echo "Downloaded $name from $BRANCH"
+            else
+              rm -f "ontologies/fair-branch/$name"
+              echo "No $BRANCH branch for $repo, skipped"
+            fi
+          done <<'EOF'
+          fom.ttl               fom-public-resources               fom.ttl
+          netzsch.ttl           netzsch-public-resources           netzsch.ttl
+          tekniker.ttl          tekniker-public-resources          tekniker.ttl
+          skz.ttl               skz-public-resources               skz.ttl
+          mathis.ttl            mathis-public-resources            mathis.ttl
+          equipment.ttl         equipment-public-resources         equipment.ttl
+          sintef-viscometer.ttl sintef-viscometer-public-resources sintef-viscosity_measurement_ontology.ttl
+          EOF
+
       - name: Run FOOPS on All Ontologies
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
