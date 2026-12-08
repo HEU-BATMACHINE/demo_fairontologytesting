@@ -21,7 +21,7 @@ Each ontology gets three results:
 | **BATMACHINE score** | The same FOOPS results, minus the checks BATMACHINE does not require (see `fair_profile.json`). The status colour follows this score. |
 | **SHACL** | Validation against our own requirements in [`shapes/batmachine_ontology_shapes.ttl`](shapes/batmachine_ontology_shapes.ttl). |
 
-* **BATMACHINE public ontologies** (`mathis.ttl`, `netzsch.ttl`) are downloaded fresh from the `HEU-BATMACHINE` repositories on every run, into `ontologies/external/` (not committed). Add more in the "Download BATMACHINE Ontologies" step of the workflow.
+* **BATMACHINE public ontologies** (FOM, NETZSCH, TEKNIKER, SKZ, MATHIS, equipment, SINTEF viscometer) are downloaded fresh from the `HEU-BATMACHINE` repositories on every run, into `ontologies/external/` (not committed). Add more in the "Download BATMACHINE Ontologies" step of the workflow.
 * **Excluded checks** are listed with their reasons in [`fair_profile.json`](fair_profile.json). Edit that file to change the profile.
 * **SHACL shapes:** `sh:Violation` means required, `sh:Warning` means recommended. Files in `shapes/` are not scored as ontologies.
 * The report is built by [`scripts/fair_report.py`](scripts/fair_report.py). The pipeline only reports; it never fails the build.

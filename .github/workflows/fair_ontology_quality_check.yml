@@ -56,8 +56,13 @@ jobs:
             curl -fsSL -o "ontologies/external/$name" "$url" \
               || echo "::warning::Could not download $name from $url"
           done <<'EOF'
-          mathis.ttl  https://raw.githubusercontent.com/HEU-BATMACHINE/mathis-public-resources/HEAD/mathis.ttl
-          netzsch.ttl https://raw.githubusercontent.com/HEU-BATMACHINE/netzsch-public-resources/HEAD/netzsch.ttl
+          fom.ttl               https://raw.githubusercontent.com/HEU-BATMACHINE/fom-public-resources/HEAD/fom.ttl
+          netzsch.ttl           https://raw.githubusercontent.com/HEU-BATMACHINE/netzsch-public-resources/HEAD/netzsch.ttl
+          tekniker.ttl          https://raw.githubusercontent.com/HEU-BATMACHINE/tekniker-public-resources/HEAD/tekniker.ttl
+          skz.ttl               https://raw.githubusercontent.com/HEU-BATMACHINE/skz-public-resources/HEAD/skz.ttl
+          mathis.ttl            https://raw.githubusercontent.com/HEU-BATMACHINE/mathis-public-resources/HEAD/mathis.ttl
+          equipment.ttl         https://raw.githubusercontent.com/HEU-BATMACHINE/equipment-public-resources/HEAD/equipment.ttl
+          sintef-viscometer.ttl https://raw.githubusercontent.com/HEU-BATMACHINE/sintef-viscometer-public-resources/HEAD/sintef-viscosity_measurement_ontology.ttl
           EOF
 
       - name: Run FOOPS on All Ontologies
