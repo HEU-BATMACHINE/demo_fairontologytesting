@@ -4,10 +4,10 @@
 #
 #   jobs:
 #     fair:
-#       uses: HEU-BATMACHINE/demo_fairontologytesting/.github/workflows/fair_ontology_reusable.yml@exclude-foop-rules
+#       uses: HEU-BATMACHINE/demo_fairontologytesting/.github/workflows/fair_ontology_reusable.yml@main
 #       with:
 #         ontology-files: fom.ttl
-#         fair-ref: exclude-foop-rules
+#         fair-ref: main
 #
 # Use the same branch in "@..." and in "fair-ref", so the workflow and the
 # scripts, shapes and profile all come from the same branch of this repository.
@@ -25,7 +25,7 @@ on:
         description: "Branch of demo_fairontologytesting to take the scripts, shapes and profile from"
         required: false
         type: string
-        default: "exclude-foop-rules"
+        default: "main"
 
 jobs:
   assess-quality:
