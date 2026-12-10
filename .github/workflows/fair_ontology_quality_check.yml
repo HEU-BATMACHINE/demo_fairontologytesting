@@ -36,56 +36,71 @@ jobs:
           # 2. Package the CLI jar (CLI POM)
           mvn install -DskipTests -f ${{ env.FAIR_ONTOLOGIES_DIR }}/pom_jar.xml
 
-      - name: Assess All Ontologies
-        id: assess
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SHACL validator
+        run: pip install pyshacl
+
+      # Fetch the latest BATMACHINE public ontologies on every run.
+      # They land in ontologies/external/ (gitignored) and are scored like the other files.
+      # To add one: add a line "<file name> <raw URL>".
+      - name: Download BATMACHINE Ontologies
+        run: |
+          mkdir -p ontologies/external
+          while read -r name url; do
+            [ -z "$name" ] && continue
+            echo "Downloading $name from $url"
+            curl -fsSL -o "ontologies/external/$name" "$url" \
+              || echo "::warning::Could not download $name from $url"
+          done <<'EOF'
+          fom.ttl               https://raw.githubusercontent.com/HEU-BATMACHINE/fom-public-resources/HEAD/fom.ttl
+          netzsch.ttl           https://raw.githubusercontent.com/HEU-BATMACHINE/netzsch-public-resources/HEAD/netzsch.ttl
+          tekniker.ttl          https://raw.githubusercontent.com/HEU-BATMACHINE/tekniker-public-resources/HEAD/tekniker.ttl
+          skz.ttl               https://raw.githubusercontent.com/HEU-BATMACHINE/skz-public-resources/HEAD/skz.ttl
+          mathis.ttl            https://raw.githubusercontent.com/HEU-BATMACHINE/mathis-public-resources/HEAD/mathis.ttl
+          equipment.ttl         https://raw.githubusercontent.com/HEU-BATMACHINE/equipment-public-resources/HEAD/equipment.ttl
+          sintef-viscometer.ttl https://raw.githubusercontent.com/HEU-BATMACHINE/sintef-viscometer-public-resources/HEAD/sintef-viscosity_measurement_ontology.ttl
+          EOF
+
+      - name: Run FOOPS on All Ontologies
         working-directory: ${{ env.FAIR_ONTOLOGIES_DIR }}
         run: |
-          # 1. Initialize Report File
-          REPORT_FILE="../report.md"
-          echo "## 🦉 FAIR Ontology Quality Report" > $REPORT_FILE
-          echo "| File | Score | Status |" >> $REPORT_FILE
-          echo "| :--- | :---: | :---: |" >> $REPORT_FILE
-      
-          # 2. Find files
-          FILES=$(find .. -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) -not -path "../fair_ontologies/*" -not -path "*/.*")
-      
-          if [ -z "$FILES" ]; then
-            echo "**⚠️ No ontology files found.**" >> $REPORT_FILE
-            cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
-            exit 0
+          # Find ontology files (skip the FOOPS clone, hidden dirs and the SHACL shapes)
+          cd ..
+          find . -type f \( -name "*.ttl" -o -name "*.owl" -o -name "*.rdf" \) \
+            -not -path "./fair_ontologies/*" -not -path "./shapes/*" -not -path "*/.*" \
+            | sed 's|^\./||' | sort > ontology_files.txt
+          cat ontology_files.txt
+          cd ${{ env.FAIR_ONTOLOGIES_DIR }}
+
+          # The CLI jar's version comes from pom_jar.xml (it changes upstream, and
+          # pom.xml builds a different server jar into the same target/ folder).
+          FOOPS_VERSION=$(mvn -q -f pom_jar.xml help:evaluate -Dexpression=project.version -DforceStdout)
+          FOOPS_JAR="target/fair_ontologies-${FOOPS_VERSION}.jar"
+          if [ ! -f "$FOOPS_JAR" ]; then
+            echo "::error::FOOPS CLI jar not found: $FOOPS_JAR"; ls target/*.jar; exit 1
           fi
-      
-          for file in $FILES; do
-            DISPLAY_NAME=$(echo $file | sed 's|^\.\./||')
-            BASENAME=$(basename "$file")
-            OUTPUT_JSON="result_${BASENAME}.json"
-            
-            echo "Processing $DISPLAY_NAME..."
-            
-            # Run the JAR
-            java -jar target/fair_ontologies-0.1.0.jar -ontFile "$file" -out "$OUTPUT_JSON"
-            
-            # Extract 'overall_score' and convert to percentage (0.65 -> 65)
-            RAW_SCORE=$(jq -r '.overall_score // 0' "$OUTPUT_JSON")
-            SCORE=$(echo "$RAW_SCORE * 100" | bc)
-            
-            # Round to 1 decimal place
-            SCORE_DISPLAY=$(printf "%.1f" $SCORE)
-            
-            # Determine Status Emoji
-            if (( $(echo "$SCORE > 85" | bc -l) )); then
-              STATUS="🟢 Excellent"
-            elif (( $(echo "$SCORE > 50" | bc -l) )); then
-              STATUS="🟡 Warning"
-            else
-              STATUS="🔴 Poor"
-            fi
-            
-            echo "| \`$DISPLAY_NAME\` | **$SCORE_DISPLAY%** | $STATUS |" >> $REPORT_FILE
-          done
-          
-          # 3. Publish to Job Summary
-          cat $REPORT_FILE >> $GITHUB_STEP_SUMMARY
+          echo "Using $FOOPS_JAR"
+
+          while read -r file; do
+            OUTPUT_JSON="result_${file//\//__}.json"
+            echo "Processing $file..."
+            java -jar "$FOOPS_JAR" -ontFile "../$file" -out "$OUTPUT_JSON" \
+              || echo "::warning::FOOPS failed on $file"
+          done < ../ontology_files.txt
+
+      - name: Build Report (FOOPS + BATMACHINE profile + SHACL)
+        run: |
+          python scripts/fair_report.py \
+            --profile fair_profile.json \
+            --shapes shapes/batmachine_ontology_shapes.ttl \
+            --results-dir ${{ env.FAIR_ONTOLOGIES_DIR }} \
+            --out report.md \
+            $(cat ontology_files.txt)
+          cat report.md >> $GITHUB_STEP_SUMMARY
 
       # Upload the report and all JSON files as an artifact
       - name: Upload Evidence Artifacts

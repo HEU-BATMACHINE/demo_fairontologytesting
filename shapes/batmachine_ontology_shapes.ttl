@@ -1,0 +1,91 @@
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vann:    <http://purl.org/vocab/vann/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix bm:      <https://w3id.org/batmachine/shapes#> .
+
+# BATMACHINE ontology requirements, checked with SHACL.
+# sh:Violation = required by the BATMACHINE profile.
+# sh:Warning   = recommended.
+
+# ---------------------------------------------------------------
+# Ontology header metadata
+# ---------------------------------------------------------------
+bm:OntologyMetadataShape
+    a sh:NodeShape ;
+    sh:targetClass owl:Ontology ;
+    sh:property
+        [ sh:path dcterms:title ;        sh:minCount 1 ; sh:severity sh:Violation ;
+          sh:message "Ontology needs a dcterms:title." ] ,
+        [ sh:path dcterms:description ;  sh:minCount 1 ; sh:severity sh:Violation ;
+          sh:message "Ontology needs a dcterms:description." ] ,
+        [ sh:path dcterms:license ;      sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:severity sh:Violation ;
+          sh:message "Ontology needs a dcterms:license given as an IRI." ] ,
+        [ sh:path dcterms:creator ;      sh:minCount 1 ; sh:severity sh:Violation ;
+          sh:message "Ontology needs at least one dcterms:creator." ] ,
+        [ sh:path dcterms:created ;      sh:minCount 1 ; sh:datatype xsd:date ; sh:severity sh:Violation ;
+          sh:message "Ontology needs a dcterms:created date (xsd:date)." ] ,
+        [ sh:path owl:versionIRI ;       sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:severity sh:Violation ;
+          sh:message "Ontology needs exactly one owl:versionIRI." ] ,
+        [ sh:path vann:preferredNamespacePrefix ; sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation ;
+          sh:message "Ontology needs one vann:preferredNamespacePrefix." ] ,
+        [ sh:path vann:preferredNamespaceUri ;    sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation ;
+          sh:message "Ontology needs one vann:preferredNamespaceUri." ] ,
+
+        [ sh:path owl:versionInfo ;               sh:minCount 1 ; sh:severity sh:Warning ;
+          sh:message "Recommended: owl:versionInfo (e.g. \"1.0.0\")." ] ,
+        [ sh:path dcterms:publisher ;             sh:minCount 1 ; sh:severity sh:Warning ;
+          sh:message "Recommended: dcterms:publisher." ] ,
+        [ sh:path dcterms:issued ;                sh:minCount 1 ; sh:severity sh:Warning ;
+          sh:message "Recommended: dcterms:issued date." ] ,
+        [ sh:path dcterms:bibliographicCitation ; sh:minCount 1 ; sh:severity sh:Warning ;
+          sh:message "Recommended: dcterms:bibliographicCitation." ] .
+
+# ---------------------------------------------------------------
+# Every class and property of the ontology's OWN namespace needs a
+# label and a definition. Terms reused from other vocabularies (e.g.
+# dcterms:title declared as owl:AnnotationProperty for OWL 2 DL) are
+# skipped. Own namespace = vann:preferredNamespaceUri of the ontology;
+# if the ontology declares none, every term is checked.
+# Uses a SHACL-AF SPARQL target (pyshacl: advanced=True).
+# ---------------------------------------------------------------
+bm:prefixes
+    sh:declare
+        [ sh:prefix "owl" ;  sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+        [ sh:prefix "vann" ; sh:namespace "http://purl.org/vocab/vann/"^^xsd:anyURI ] .
+
+bm:OwnTermsTarget
+    a sh:SPARQLTarget ;
+    sh:prefixes bm:prefixes ;
+    sh:select """
+        SELECT DISTINCT ?this WHERE {
+            VALUES ?type { owl:Class owl:ObjectProperty owl:DatatypeProperty owl:AnnotationProperty }
+            ?this a ?type .
+            FILTER(isIRI(?this))
+            OPTIONAL { ?ontology a owl:Ontology ; vann:preferredNamespaceUri ?ns . }
+            FILTER(!BOUND(?ns) || STRSTARTS(STR(?this), STR(?ns)))
+        }
+    """ .
+
+bm:TermDocumentationShape
+    a sh:NodeShape ;
+    sh:target bm:OwnTermsTarget ;
+    sh:or (
+        [ sh:path rdfs:label ;     sh:minCount 1 ]
+        [ sh:path skos:prefLabel ; sh:minCount 1 ]
+    ) ;
+    sh:severity sh:Violation ;
+    sh:message "Term needs a label (rdfs:label or skos:prefLabel)." .
+
+bm:TermDefinitionShape
+    a sh:NodeShape ;
+    sh:target bm:OwnTermsTarget ;
+    sh:or (
+        [ sh:path skos:definition ; sh:minCount 1 ]
+        [ sh:path rdfs:comment ;    sh:minCount 1 ]
+    ) ;
+    sh:severity sh:Violation ;
+    sh:message "Term needs a definition (skos:definition or rdfs:comment)." .

@@ -1,0 +1,103 @@
+# Shared FAIR check that the BATMACHINE ontology repositories call.
+#
+# Usage in an ontology repository (.github/workflows/fair_check.yml):
+#
+#   jobs:
+#     fair:
+#       uses: HEU-BATMACHINE/demo_fairontologytesting/.github/workflows/fair_ontology_reusable.yml@main
+#       with:
+#         ontology-files: fom.ttl
+#         fair-ref: main
+#
+# Use the same branch in "@..." and in "fair-ref", so the workflow and the
+# scripts, shapes and profile all come from the same branch of this repository.
+
+name: FAIR Ontology Quality Check (shared)
+
+on:
+  workflow_call:
+    inputs:
+      ontology-files:
+        description: "Ontology files to check, space separated, relative to the calling repository root"
+        required: true
+        type: string
+      fair-ref:
+        description: "Branch of demo_fairontologytesting to take the scripts, shapes and profile from"
+        required: false
+        type: string
+        default: "main"
+
+jobs:
+  assess-quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout ontology repository
+        uses: actions/checkout@v4
+
+      - name: Checkout FAIR testing tools
+        uses: actions/checkout@v4
+        with:
+          repository: HEU-BATMACHINE/demo_fairontologytesting
+          ref: ${{ inputs.fair-ref }}
+          path: .fair-tools
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+
+      - name: Build FOOPS Tool
+        run: |
+          git clone https://github.com/oeg-upm/fair_ontologies.git .fair-tools/fair_ontologies
+          mvn install -DskipTests -f .fair-tools/fair_ontologies/pom.xml
+          mvn install -DskipTests -f .fair-tools/fair_ontologies/pom_jar.xml
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install SHACL validator
+        run: pip install pyshacl
+
+      - name: Run FOOPS
+        run: |
+          cd .fair-tools/fair_ontologies
+          FOOPS_VERSION=$(mvn -q -f pom_jar.xml help:evaluate -Dexpression=project.version -DforceStdout)
+          FOOPS_JAR="target/fair_ontologies-${FOOPS_VERSION}.jar"
+          echo "Using $FOOPS_JAR"
+          for file in ${{ inputs.ontology-files }}; do
+            if [ ! -f "$GITHUB_WORKSPACE/$file" ]; then
+              echo "::error::Ontology file not found: $file"; exit 1
+            fi
+            echo "Processing $file..."
+            java -jar "$FOOPS_JAR" -ontFile "$GITHUB_WORKSPACE/$file" -out "result_${file//\//__}.json" \
+              || echo "::warning::FOOPS failed on $file"
+          done
+
+      - name: Build Report (FOOPS + BATMACHINE profile + SHACL)
+        run: |
+          python .fair-tools/scripts/fair_report.py \
+            --profile .fair-tools/fair_profile.json \
+            --shapes .fair-tools/shapes/batmachine_ontology_shapes.ttl \
+            --results-dir .fair-tools/fair_ontologies \
+            --out report.md \
+            ${{ inputs.ontology-files }}
+          cat report.md >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Evidence Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: fair-validation-results
+          path: |
+            report.md
+            .fair-tools/fair_ontologies/result_*.json
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: fair-ontology-report
+          path: report.md

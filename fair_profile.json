@@ -1,0 +1,14 @@
+{
+  "name": "BATMACHINE FAIR profile",
+  "description": "Which FOOPS checks count towards the BATMACHINE score. BATMACHINE ontologies are application-specific: they are developed for the BATMACHINE project and shared openly in its public GitHub repository, but are not formally released as general-purpose vocabularies. They are therefore not published with resolvable IRIs and not registered in public registries or archives (LOV, prefix.cc, w3id, Zenodo), so checks that depend on these are excluded.",
+  "excluded_checks": [
+    { "id": "CN1",        "status": "decided", "reason": "Content negotiation needs the ontology served from its IRI on the web. BATMACHINE does not publish resolvable IRIs." },
+    { "id": "URI1",       "status": "decided", "reason": "The ontology IRI does not resolve. BATMACHINE does not register persistent IRIs (e.g. w3id)." },
+    { "id": "VER2",       "status": "decided", "reason": "The version IRI does not resolve. BATMACHINE does not register persistent IRIs (e.g. w3id)." },
+    { "id": "FIND2",      "status": "decided", "reason": "The prefix will not be registered in public registries (prefix.cc, LOV)." },
+    { "id": "FIND3",      "status": "decided", "reason": "The ontology will not be listed in a public registry (LOV)." },
+    { "id": "FIND_3_BIS", "status": "decided", "reason": "FOOPS tests metadata persistence via LOV registration. BATMACHINE meets A2 through its public GitHub repository, which keeps the ontology metadata available." },
+    { "id": "OM3",        "status": "decided", "reason": "Requires a DOI, which BATMACHINE will not provide (no Zenodo registration). Status, source, publisher and issued are still recommended in the ontology header; publisher and issued are checked by the SHACL shapes." }
+  ],
+  "status_thresholds": { "excellent": 85, "warning": 50 }
+}
